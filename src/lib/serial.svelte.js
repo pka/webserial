@@ -27,14 +27,27 @@ export class SerialConnection {
   #reader = null;
   #keepReading = false;
   #readLoopPromise = null;
+  /** Text received since the last published update. */
+  #pending = '';
+  #frame = 0;
 
+  // Fast streams deliver many chunks per frame; publish them to `output` at most once per frame.
   #append(text) {
-    let out = this.output + text;
-    if (out.length > MAX_CHARS) out = out.slice(-MAX_CHARS);
-    this.output = out;
+    this.#pending += text;
+    if (this.#frame) return;
+    this.#frame = requestAnimationFrame(() => {
+      this.#frame = 0;
+      let out = this.output + this.#pending;
+      this.#pending = '';
+      if (out.length > MAX_CHARS) out = out.slice(-MAX_CHARS);
+      this.output = out;
+    });
   }
 
   clear() {
+    cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
+    this.#pending = '';
     this.output = '';
   }
 

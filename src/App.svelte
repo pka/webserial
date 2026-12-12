@@ -23,6 +23,7 @@
   let flowControl = $state('none');
   let eol = $state('\r\n');
   let autoscroll = $state(true);
+  let cutBinary = $state(true);
 
   function connect() {
     gnss.reset();
@@ -39,6 +40,7 @@
   bind:flowControl
   bind:eol
   bind:autoscroll
+  bind:cutBinary
   connected={serial.connected}
   busy={serial.busy}
   supported={SerialConnection.supported}
@@ -50,7 +52,7 @@
 
 <main class="main">
   <section class="console">
-    <Terminal output={serial.output} {autoscroll} />
+    <Terminal output={serial.output} {autoscroll} {cutBinary} />
     <SendBar connected={serial.connected} onsend={(/** @type {string} */ text) => serial.send(text + eol)} />
   </section>
   <div class="side">

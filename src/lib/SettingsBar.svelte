@@ -15,6 +15,7 @@
     flowControl = $bindable(),
     eol = $bindable(),
     autoscroll = $bindable(),
+    cutBinary = $bindable(),
     connected,
     busy,
     supported,
@@ -69,6 +70,9 @@
   {/if}
 
   <label class="check"><input type="checkbox" bind:checked={autoscroll} /> Autoscroll</label>
+  <label class="check" title="Cut lines containing binary data at the right edge instead of wrapping them">
+    <input type="checkbox" bind:checked={cutBinary} /> Cut binary
+  </label>
   <button onclick={onclear}>Clear</button>
 
   <span class="status" class:ok={connected}>{status}</span>
