@@ -2,9 +2,9 @@
   const BAUD_RATES = [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
   const EOLS = [
     { label: 'None', value: '' },
-    { label: 'LF (\\n)', value: '\n' },
-    { label: 'CR (\\r)', value: '\r' },
-    { label: 'CR+LF (\\r\\n)', value: '\r\n' },
+    { label: 'LF', value: '\n' },
+    { label: 'CR', value: '\r' },
+    { label: 'CR+LF', value: '\r\n' },
   ];
 
   let {
