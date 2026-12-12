@@ -18,7 +18,10 @@ export class SerialConnection {
   output = $state('');
   connected = $derived(this.port !== null);
 
-  /** Optional callback receiving every decoded chunk of incoming text. @type {((text: string) => void) | null} */
+  /**
+   * Optional callback receiving every incoming chunk, as raw bytes and as decoded text.
+   * @type {((bytes: Uint8Array, text: string) => void) | null}
+   */
   ondata = null;
 
   #reader = null;
@@ -46,7 +49,7 @@ export class SerialConnection {
           if (value) {
             const text = decoder.decode(value, { stream: true });
             this.#append(text);
-            this.ondata?.(text);
+            this.ondata?.(value, text);
           }
         }
       } catch (e) {

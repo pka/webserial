@@ -3,12 +3,18 @@
   import Terminal from './lib/Terminal.svelte';
   import SendBar from './lib/SendBar.svelte';
   import GnssInfo from './lib/GnssInfo.svelte';
+  import RtcmInfo from './lib/RtcmInfo.svelte';
   import { SerialConnection } from './lib/serial.svelte.js';
   import { GnssDecoder } from './lib/gnss.svelte.js';
+  import { RtcmDecoder } from './lib/rtcm.svelte.js';
 
   const serial = new SerialConnection();
   const gnss = new GnssDecoder();
-  serial.ondata = (text) => gnss.feed(text);
+  const rtcm = new RtcmDecoder();
+  serial.ondata = (bytes, text) => {
+    gnss.feed(text);
+    rtcm.feed(bytes);
+  };
 
   let baudRate = $state(115200);
   let dataBits = $state(8);
@@ -20,6 +26,7 @@
 
   function connect() {
     gnss.reset();
+    rtcm.reset();
     serial.connect({ baudRate, dataBits, stopBits, parity, flowControl });
   }
 </script>
@@ -46,7 +53,10 @@
     <Terminal output={serial.output} {autoscroll} />
     <SendBar connected={serial.connected} onsend={(/** @type {string} */ text) => serial.send(text + eol)} />
   </section>
-  <GnssInfo state={gnss.state} />
+  <div class="side">
+    <GnssInfo state={gnss.state} />
+    <RtcmInfo state={rtcm.state} />
+  </div>
 </main>
 
 <style>
@@ -68,20 +78,47 @@
     min-height: 0;
   }
 
-  .main > :global(.gnss) {
-    width: 360px;
+  .side {
+    display: flex;
     flex-shrink: 0;
+    min-height: 0;
+  }
+
+  .side > :global(*) {
     border-left: 1px solid var(--border);
   }
 
-  @media (max-width: 800px) {
+  .side > :global(.gnss) { width: 340px; }
+  .side > :global(.rtcm) { width: 440px; }
+
+  @media (max-width: 1200px) {
     .main { flex-direction: column; }
 
-    .main > :global(.gnss) {
-      width: auto;
-      max-height: 40vh;
-      border-left: none;
+    .side {
+      height: 40vh;
       border-top: 1px solid var(--border);
     }
+
+    .side > :global(.gnss),
+    .side > :global(.rtcm) {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    .side > :global(:first-child) { border-left: none; }
+  }
+
+  @media (max-width: 700px) {
+    .side { flex-direction: column; height: 50vh; }
+
+    .side > :global(.gnss),
+    .side > :global(.rtcm) {
+      flex: 1;
+      min-height: 0;
+      border-left: none;
+    }
+
+    .side > :global(.rtcm) { border-top: 1px solid var(--border); }
   }
 </style>
