@@ -1,0 +1,113 @@
+const MAX_CHARS = 200_000;
+const encoder = new TextEncoder();
+
+/**
+ * Reactive wrapper around a Web Serial port.
+ * `connected`, `busy`, `status` and `output` can be read directly from components.
+ */
+export class SerialConnection {
+  static supported = typeof navigator !== 'undefined' && 'serial' in navigator;
+
+  port = $state.raw(null);
+  busy = $state(false);
+  status = $state(
+    SerialConnection.supported
+      ? 'Disconnected'
+      : 'Web Serial API not supported. Use a Chromium-based desktop browser (Chrome, Edge, Opera).'
+  );
+  output = $state('');
+  connected = $derived(this.port !== null);
+
+  #reader = null;
+  #keepReading = false;
+  #readLoopPromise = null;
+
+  #append(text) {
+    let out = this.output + text;
+    if (out.length > MAX_CHARS) out = out.slice(-MAX_CHARS);
+    this.output = out;
+  }
+
+  clear() {
+    this.output = '';
+  }
+
+  async #readLoop(p) {
+    const decoder = new TextDecoder();
+    while (this.#keepReading && p.readable) {
+      this.#reader = p.readable.getReader();
+      try {
+        while (true) {
+          const { value, done } = await this.#reader.read();
+          if (done) break;
+          if (value) this.#append(decoder.decode(value, { stream: true }));
+        }
+      } catch (e) {
+        if (this.#keepReading) this.#append(`\n[read error: ${e.message}]\n`);
+      } finally {
+        this.#reader.releaseLock();
+        this.#reader = null;
+      }
+    }
+  }
+
+  /** @param {{ baudRate: number, dataBits: number, stopBits: number, parity: string, flowControl: string }} options */
+  async connect({ baudRate, dataBits, stopBits, parity, flowControl }) {
+    this.busy = true;
+    try {
+      // Web Serial typings aren't bundled with TypeScript's DOM lib.
+      const p = await /** @type {any} */ (navigator).serial.requestPort();
+      await p.open({
+        baudRate: Number(baudRate),
+        dataBits: Number(dataBits),
+        stopBits: Number(stopBits),
+        parity,
+        flowControl,
+      });
+      this.port = p;
+      this.#keepReading = true;
+      const info = p.getInfo();
+      const id = info.usbVendorId != null
+        ? ` (VID ${info.usbVendorId.toString(16).padStart(4, '0')}:PID ${info.usbProductId.toString(16).padStart(4, '0')})`
+        : '';
+      this.status = `Connected @ ${baudRate} ${dataBits}${parity[0].toUpperCase()}${stopBits}${id}`;
+      this.#readLoopPromise = this.#readLoop(p);
+      // Device unplugged or fatal error: clean up.
+      this.#readLoopPromise.then(() => {
+        if (this.#keepReading) this.disconnect('Device lost');
+      });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') this.status = `Error: ${e.message}`;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async disconnect(reason = 'Disconnected') {
+    if (!this.port) return;
+    this.busy = true;
+    this.#keepReading = false;
+    try { await this.#reader?.cancel(); } catch {}
+    try { await this.#readLoopPromise; } catch {}
+    try { await this.port.close(); } catch {}
+    this.port = null;
+    this.#readLoopPromise = null;
+    this.status = reason;
+    this.busy = false;
+  }
+
+  /** Returns true when the text was written successfully. */
+  async send(text) {
+    if (!this.port?.writable) return false;
+    const writer = this.port.writable.getWriter();
+    try {
+      await writer.write(encoder.encode(text));
+      return true;
+    } catch (err) {
+      this.status = `Write error: ${err.message}`;
+      return false;
+    } finally {
+      writer.releaseLock();
+    }
+  }
+}

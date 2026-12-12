@@ -1,0 +1,75 @@
+<script>
+  const BAUD_RATES = [300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
+  const EOLS = [
+    { label: 'None', value: '' },
+    { label: 'LF (\\n)', value: '\n' },
+    { label: 'CR (\\r)', value: '\r' },
+    { label: 'CR+LF (\\r\\n)', value: '\r\n' },
+  ];
+
+  let {
+    baudRate = $bindable(),
+    dataBits = $bindable(),
+    stopBits = $bindable(),
+    parity = $bindable(),
+    flowControl = $bindable(),
+    eol = $bindable(),
+    autoscroll = $bindable(),
+    connected,
+    busy,
+    supported,
+    status,
+    onconnect,
+    ondisconnect,
+    onclear,
+  } = $props();
+</script>
+
+<header class="settings">
+  <label>Baud
+    <select bind:value={baudRate} disabled={connected}>
+      {#each BAUD_RATES as b}<option value={b}>{b}</option>{/each}
+    </select>
+  </label>
+  <label>Data
+    <select bind:value={dataBits} disabled={connected}>
+      <option value={7}>7</option>
+      <option value={8}>8</option>
+    </select>
+  </label>
+  <label>Parity
+    <select bind:value={parity} disabled={connected}>
+      <option value="none">None</option>
+      <option value="even">Even</option>
+      <option value="odd">Odd</option>
+    </select>
+  </label>
+  <label>Stop
+    <select bind:value={stopBits} disabled={connected}>
+      <option value={1}>1</option>
+      <option value={2}>2</option>
+    </select>
+  </label>
+  <label>Flow
+    <select bind:value={flowControl} disabled={connected}>
+      <option value="none">None</option>
+      <option value="hardware">RTS/CTS</option>
+    </select>
+  </label>
+  <label>EOL
+    <select bind:value={eol}>
+      {#each EOLS as o}<option value={o.value}>{o.label}</option>{/each}
+    </select>
+  </label>
+
+  {#if connected}
+    <button class="danger" onclick={ondisconnect} disabled={busy}>Disconnect</button>
+  {:else}
+    <button class="primary" onclick={onconnect} disabled={busy || !supported}>Connect</button>
+  {/if}
+
+  <label class="check"><input type="checkbox" bind:checked={autoscroll} /> Autoscroll</label>
+  <button onclick={onclear}>Clear</button>
+
+  <span class="status" class:ok={connected}>{status}</span>
+</header>
