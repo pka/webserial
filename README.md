@@ -1,8 +1,14 @@
 # Web Serial Terminal
 
-A browser serial terminal using the Web Serial API (requires HTTPS or localhost).
+A browser serial terminal using the Web Serial API with live decoding of NMEA and RTCM3 data from GNSS receivers.
+
+**Live app:** <https://pka.github.io/webserial/>
+
+![Web Serial Terminal connected to a GNSS receiver](screenshot.jpg)
 
 ## Usage
+
+Note: requires HTTPS or localhost.
 
 ```sh
 npm install
