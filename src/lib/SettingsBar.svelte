@@ -73,3 +73,28 @@
 
   <span class="status" class:ok={connected}>{status}</span>
 </header>
+
+<style>
+  .settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+  }
+
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  .status { margin-left: auto; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+</style>

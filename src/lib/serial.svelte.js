@@ -18,6 +18,9 @@ export class SerialConnection {
   output = $state('');
   connected = $derived(this.port !== null);
 
+  /** Optional callback receiving every decoded chunk of incoming text. @type {((text: string) => void) | null} */
+  ondata = null;
+
   #reader = null;
   #keepReading = false;
   #readLoopPromise = null;
@@ -40,7 +43,11 @@ export class SerialConnection {
         while (true) {
           const { value, done } = await this.#reader.read();
           if (done) break;
-          if (value) this.#append(decoder.decode(value, { stream: true }));
+          if (value) {
+            const text = decoder.decode(value, { stream: true });
+            this.#append(text);
+            this.ondata?.(text);
+          }
         }
       } catch (e) {
         if (this.#keepReading) this.#append(`\n[read error: ${e.message}]\n`);

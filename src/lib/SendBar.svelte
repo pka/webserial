@@ -21,3 +21,18 @@
   />
   <button type="submit" disabled={!connected}>Send</button>
 </form>
+
+<style>
+  .sendbar {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+  }
+
+  input {
+    flex: 1;
+    font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  }
+</style>

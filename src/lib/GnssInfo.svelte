@@ -1,0 +1,117 @@
+<script>
+  /** @type {{ state: import('gps').GPSState }} */
+  let { state } = $props();
+
+  /** @param {unknown} v @param {number} [digits] @param {string} [unit] */
+  function num(v, digits = 2, unit = '') {
+    return typeof v === 'number' && Number.isFinite(v) ? `${v.toFixed(digits)}${unit}` : '—';
+  }
+
+  /** @param {unknown} v */
+  function text(v) {
+    return v === null || v === undefined || v === '' ? '—' : String(v);
+  }
+
+  let rows = $derived([
+    ['Time (UTC)', state.time instanceof Date && !isNaN(state.time.getTime()) ? state.time.toISOString().replace('T', ' ').replace('Z', '') : '—'],
+    ['Latitude', num(state.lat, 8, '°')],
+    ['Longitude', num(state.lon, 8, '°')],
+    ['Altitude', num(state.alt, 2, ' m')],
+    ['Geoid sep.', num(state.geoidal, 2, ' m')],
+    ['Quality', text(state.quality)],
+    ['Fix', text(state.fix)],
+    ['Sats used', text(state.satsUsed)],
+    ['Sats active', state.satsActive?.length ? state.satsActive.join(', ') : '—'],
+    ['Sats visible', text(state.satsVisible?.length)],
+    ['HDOP', num(state.hdop)],
+    ['PDOP', num(state.pdop)],
+    ['VDOP', num(state.vdop)],
+    ['Speed', num(state.speed, 2, ' km/h')],
+    ['Track', num(state.track, 1, '°')],
+    ['Heading', num(state.heading, 1, '°')],
+    ['True north', text(state.trueNorth)],
+    ['Processed', text(state.processed)],
+    ['Errors', text(state.errors)],
+  ]);
+
+  let satellites = $derived(
+    [...(state.satsVisible ?? [])].sort(
+      (a, b) => a.system.localeCompare(b.system) || (a.prn ?? 0) - (b.prn ?? 0)
+    )
+  );
+</script>
+
+<aside class="gnss">
+  <h2>GNSS Information</h2>
+
+  <table>
+    <tbody>
+      {#each rows as [label, value]}
+        <tr><th>{label}</th><td>{value}</td></tr>
+      {/each}
+    </tbody>
+  </table>
+
+  {#if satellites.length}
+    <h3>Satellites in view</h3>
+    <table class="sats">
+      <thead>
+        <tr><th>System</th><th>PRN</th><th>Elev</th><th>Azim</th><th>SNR</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {#each satellites as s (s.key)}
+          <tr>
+            <td>{s.system}</td>
+            <td>{text(s.prn)}</td>
+            <td>{text(s.elevation)}</td>
+            <td>{text(s.azimuth)}</td>
+            <td>{text(s.snr)}</td>
+            <td>{text(s.status)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</aside>
+
+<style>
+  .gnss {
+    overflow: auto;
+    padding: 10px 12px;
+    background: var(--panel);
+  }
+
+  h2, h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  h3 { margin-top: 14px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 3px 6px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  tbody th {
+    color: var(--muted);
+    font-weight: normal;
+    white-space: nowrap;
+  }
+
+  td {
+    font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+    word-break: break-word;
+  }
+
+  .sats th { color: var(--muted); font-weight: normal; }
+</style>
