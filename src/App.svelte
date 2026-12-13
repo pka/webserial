@@ -13,17 +13,30 @@
   const serial = new SerialConnection();
   const gnss = new GnssDecoder();
   const rtcm = new RtcmDecoder();
+  /** Data source of the RTCM panel. @type {'ntrip' | 'serial'} */
+  let rtcmSource = $state('ntrip');
+
   serial.ondata = (bytes, text) => {
     gnss.feed(text);
-    rtcm.feed(bytes);
+    if (rtcmSource === 'serial') rtcm.feed(bytes);
   };
 
   // NTRIP corrections are written to the receiver when enabled in the NTRIP panel.
   const ntrip = new NtripClient();
   let forwardNtrip = $state(false);
+  ntrip.onconnect = () => {
+    if (rtcmSource === 'ntrip') rtcm.reset();
+  };
   ntrip.ondata = (bytes) => {
+    if (rtcmSource === 'ntrip') rtcm.feed(bytes);
     if (forwardNtrip && serial.connected) serial.write(bytes);
   };
+
+  /** @param {'ntrip' | 'serial'} source */
+  function setRtcmSource(source) {
+    rtcmSource = source;
+    rtcm.reset();
+  }
 
   let baudRate = $state(115200);
   let dataBits = $state(8);
@@ -40,7 +53,7 @@
 
   function connect() {
     gnss.reset();
-    rtcm.reset();
+    if (rtcmSource === 'serial') rtcm.reset();
     serial.connect({ baudRate, dataBits, stopBits, parity, flowControl });
   }
 </script>
@@ -72,7 +85,7 @@
     <GnssInfo state={gnss.state} />
     <div class="stack">
       <NtripInfo {ntrip} {position} serialConnected={serial.connected} bind:forward={forwardNtrip} />
-      <RtcmInfo state={rtcm.state} />
+      <RtcmInfo state={rtcm.state} bind:source={() => rtcmSource, setRtcmSource} />
     </div>
   </div>
 </main>

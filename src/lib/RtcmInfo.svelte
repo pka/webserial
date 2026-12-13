@@ -1,8 +1,8 @@
 <script>
   import { ecefToGeodetic } from 'gnss-js/coordinates';
 
-  /** @type {{ state: import('./rtcm.svelte.js').RtcmState }} */
-  let { state: info } = $props();
+  /** @type {{ state: import('./rtcm.svelte.js').RtcmState, source?: 'ntrip' | 'serial' }} */
+  let { state: info, source = $bindable('ntrip') } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -50,7 +50,16 @@
 </script>
 
 <aside class="rtcm">
-  <h2>RTCM</h2>
+  <header>
+    <h2>RTCM</h2>
+    <label>
+      Source
+      <select bind:value={source}>
+        <option value="ntrip">NTRIP</option>
+        <option value="serial">Serial</option>
+      </select>
+    </label>
+  </header>
 
   <table>
     <tbody>
@@ -155,6 +164,26 @@
     font-size: 14px;
     font-weight: 600;
   }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  header h2 { margin: 0; }
+
+  header label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  header select { padding: 2px 6px; font-size: 12px; }
 
   h3 { margin-top: 14px; }
 

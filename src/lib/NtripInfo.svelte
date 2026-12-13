@@ -169,6 +169,9 @@
       <input type="text" bind:value={proxyUrl} disabled={ntrip.active} spellcheck="false" aria-label="NTRIP proxy URL" />
     </div>
     {#if host === preset.host}<p class="note">{preset.access}</p>{/if}
+    <label class="check" title="Write the correction data to the connected serial port">
+      <input type="checkbox" bind:checked={forward} /> Send to receiver
+    </label>
   </details>
 
   <div class="actions">
@@ -181,9 +184,6 @@
     {/if}
     <span class="status" class:ok={ntrip.streaming}>{ntrip.status}</span>
   </div>
-  <label class="check" title="Write the correction data to the connected serial port">
-    <input type="checkbox" bind:checked={forward} /> Send to receiver
-  </label>
   {#if ntrip.active || ntrip.bytes}
     <p class="note">
       {ntrip.mountpoint}: {ntrip.bytes} bytes received{#if ntrip.streaming && now > ntrip.startTime}
@@ -192,8 +192,6 @@
   {/if}
   {#if ntrip.active && forward && !serialConnected}
     <p class="note error">Serial port not connected: corrections are not forwarded.</p>
-  {:else if ntrip.active && !forward}
-    <p class="note">Corrections are received but not sent to the receiver.</p>
   {/if}
 
   <div class="actions">

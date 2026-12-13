@@ -25,6 +25,8 @@ export class NtripClient {
 
   /** Receives each block of correction data. @type {((bytes: Uint8Array) => void) | null} */
   ondata = null;
+  /** Called when the caster accepted a stream request, before the first data. @type {(() => void) | null} */
+  onconnect = null;
 
   /** @type {AbortController | null} */
   #controller = null;
@@ -71,6 +73,7 @@ export class NtripClient {
       this.streaming = true;
       this.startTime = Date.now();
       this.status = `Streaming ${request.mountpoint}`;
+      this.onconnect?.();
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
