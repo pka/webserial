@@ -3,6 +3,7 @@
   import { GPS } from 'gps';
   import casters from '../ntrip-casters.json';
   import { DEFAULT_PROXY } from './ntrip.svelte.js';
+  import Help from './Help.svelte';
 
   /**
    * @type {{
@@ -186,7 +187,7 @@
 </script>
 
 <aside class="ntrip">
-  <h2>NTRIP</h2>
+  <h2>NTRIP<Help term="NTRIP" /></h2>
 
   <div class="grid">
     <span>Caster</span>
@@ -276,7 +277,7 @@
       <table>
         <tbody>
           {#each detailRows as [label, value]}
-            <tr><th>{label}</th><td>{value}</td></tr>
+            <tr><th>{label}<Help term={label} /></th><td>{value}</td></tr>
           {/each}
         </tbody>
       </table>

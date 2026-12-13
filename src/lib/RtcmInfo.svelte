@@ -1,5 +1,6 @@
 <script>
   import { ecefToGeodetic } from 'gnss-js/coordinates';
+  import Help from './Help.svelte';
 
   /** @type {{ state: import('./rtcm.svelte.js').RtcmState, source?: 'ntrip' | 'serial' }} */
   let { state: info, source = $bindable('ntrip') } = $props();
@@ -51,7 +52,7 @@
 
 <aside class="rtcm">
   <header>
-    <h2>RTCM</h2>
+    <h2>RTCM<Help term="RTCM" /></h2>
     <label>
       Source
       <select bind:value={source}>
@@ -74,7 +75,7 @@
     <table>
       <tbody>
         {#each stationRows as [label, value]}
-          <tr><th>{label}</th><td>{value}</td></tr>
+          <tr><th>{label}<Help term={label} /></th><td>{value}</td></tr>
         {/each}
       </tbody>
     </table>
@@ -95,7 +96,7 @@
   {#if info.observations.length}
     <h3>Observations ({info.observations.length})</h3>
     <table class="grid">
-      <thead><tr><th>PRN</th><th>Msg</th><th>Signals</th><th>C/N0 dB-Hz</th></tr></thead>
+      <thead><tr>{#each ['PRN', 'Msg', 'Signals', 'C/N0 dB-Hz'] as col}<th>{col}<Help term={col} /></th>{/each}</tr></thead>
       <tbody>
         {#each info.observations as o (o.prn)}
           <tr>
@@ -112,7 +113,7 @@
   {#if info.ephemerides.length}
     <h3>Ephemerides ({info.ephemerides.length})</h3>
     <table class="grid">
-      <thead><tr><th>PRN</th><th>Msg</th><th>Health</th><th>Week</th><th>Toe</th><th>IODE</th><th>Age</th></tr></thead>
+      <thead><tr>{#each ['PRN', 'Msg', 'Health', 'Week', 'Toe', 'IODE', 'Age'] as col}<th>{col}<Help term={col} /></th>{/each}</tr></thead>
       <tbody>
         {#each info.ephemerides as e (e.prn)}
           <tr>
@@ -130,9 +131,9 @@
   {/if}
 
   {#if info.ssr.length}
-    <h3>SSR corrections ({info.ssr.length})</h3>
+    <h3>SSR<Help term="SSR" /> corrections ({info.ssr.length})</h3>
     <table class="grid">
-      <thead><tr><th>PRN</th><th>Msg</th><th>IODE</th><th>Radial</th><th>Along</th><th>Cross</th><th>Clock c0</th><th>Biases</th></tr></thead>
+      <thead><tr>{#each ['PRN', 'Msg', 'IODE', 'Radial', 'Along', 'Cross', 'Clock c0', 'Biases'] as col}<th>{col}<Help term={col} /></th>{/each}</tr></thead>
       <tbody>
         {#each info.ssr as s (s.prn)}
           <tr>

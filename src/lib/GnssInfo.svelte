@@ -1,6 +1,9 @@
 <script>
+  import Help from './Help.svelte';
+
   /** @type {{ state: import('gps').GPSState }} */
   let { state } = $props();
+
 
   /** @param {unknown} v @param {number} [digits] @param {string} [unit] */
   function num(v, digits = 2, unit = '') {
@@ -42,12 +45,12 @@
 </script>
 
 <aside class="gnss">
-  <h2>GNSS Information</h2>
+  <h2>GNSS<Help term="GNSS" /> Information</h2>
 
   <table>
     <tbody>
       {#each rows as [label, value]}
-        <tr><th>{label}</th><td>{value}</td></tr>
+        <tr><th>{label}<Help term={label} /></th><td>{value}</td></tr>
       {/each}
     </tbody>
   </table>
@@ -56,7 +59,9 @@
     <h3>Satellites in view</h3>
     <table class="sats">
       <thead>
-        <tr><th>System</th><th>PRN</th><th>Elev</th><th>Azim</th><th>SNR</th><th>Status</th></tr>
+        <tr>
+          {#each ['System', 'PRN', 'Elev', 'Azim', 'SNR', 'Status'] as col}<th>{col}<Help term={col} /></th>{/each}
+        </tr>
       </thead>
       <tbody>
         {#each satellites as s (s.key)}
@@ -114,4 +119,5 @@
   }
 
   .sats th { color: var(--muted); font-weight: normal; }
+
 </style>
