@@ -24,69 +24,111 @@
     ondisconnect,
     onclear,
   } = $props();
+
+  let open = $state(false);
+
+  let summary = $derived(
+    `${baudRate} ${dataBits}${String(parity)[0].toUpperCase()}${stopBits}${flowControl === 'hardware' ? ' RTS/CTS' : ''}`
+  );
 </script>
 
 <header class="settings">
-  <label>Baud
-    <select bind:value={baudRate} disabled={connected}>
-      {#each BAUD_RATES as b}<option value={b}>{b}</option>{/each}
-    </select>
-  </label>
-  <label>Data
-    <select bind:value={dataBits} disabled={connected}>
-      <option value={7}>7</option>
-      <option value={8}>8</option>
-    </select>
-  </label>
-  <label>Parity
-    <select bind:value={parity} disabled={connected}>
-      <option value="none">None</option>
-      <option value="even">Even</option>
-      <option value="odd">Odd</option>
-    </select>
-  </label>
-  <label>Stop
-    <select bind:value={stopBits} disabled={connected}>
-      <option value={1}>1</option>
-      <option value={2}>2</option>
-    </select>
-  </label>
-  <label>Flow
-    <select bind:value={flowControl} disabled={connected}>
-      <option value="none">None</option>
-      <option value="hardware">RTS/CTS</option>
-    </select>
-  </label>
-  <label>EOL
-    <select bind:value={eol}>
-      {#each EOLS as o}<option value={o.value}>{o.label}</option>{/each}
-    </select>
-  </label>
+  <div class="row">
+    {#if connected}
+      <button class="danger" onclick={ondisconnect} disabled={busy}>Disconnect</button>
+    {:else}
+      <button class="primary" onclick={onconnect} disabled={busy || !supported}>Connect</button>
+    {/if}
 
-  {#if connected}
-    <button class="danger" onclick={ondisconnect} disabled={busy}>Disconnect</button>
-  {:else}
-    <button class="primary" onclick={onconnect} disabled={busy || !supported}>Connect</button>
+    <label class="check"><input type="checkbox" bind:checked={autoscroll} /> Autoscroll</label>
+    <button onclick={onclear}>Clear</button>
+
+    <button class="toggle" aria-expanded={open} aria-controls="serial-settings" onclick={() => (open = !open)}>
+      Settings{#if !open}<span class="hint">{summary}</span>{/if}
+    </button>
+
+    <span class="status" class:ok={connected}>{status}</span>
+  </div>
+
+  {#if open}
+    <div class="row" id="serial-settings">
+      <label>Baud
+        <select bind:value={baudRate} disabled={connected}>
+          {#each BAUD_RATES as b}<option value={b}>{b}</option>{/each}
+        </select>
+      </label>
+      <label>Data
+        <select bind:value={dataBits} disabled={connected}>
+          <option value={7}>7</option>
+          <option value={8}>8</option>
+        </select>
+      </label>
+      <label>Parity
+        <select bind:value={parity} disabled={connected}>
+          <option value="none">None</option>
+          <option value="even">Even</option>
+          <option value="odd">Odd</option>
+        </select>
+      </label>
+      <label>Stop
+        <select bind:value={stopBits} disabled={connected}>
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+        </select>
+      </label>
+      <label>Flow
+        <select bind:value={flowControl} disabled={connected}>
+          <option value="none">None</option>
+          <option value="hardware">RTS/CTS</option>
+        </select>
+      </label>
+      <label>EOL
+        <select bind:value={eol}>
+          {#each EOLS as o}<option value={o.value}>{o.label}</option>{/each}
+        </select>
+      </label>
+    
+      <label class="check" title="Cut lines containing binary data at the right edge instead of wrapping them">
+        <input type="checkbox" bind:checked={cutBinary} /> Cut binary
+      </label>
+    </div>
   {/if}
-
-  <label class="check"><input type="checkbox" bind:checked={autoscroll} /> Autoscroll</label>
-  <label class="check" title="Cut lines containing binary data at the right edge instead of wrapping them">
-    <input type="checkbox" bind:checked={cutBinary} /> Cut binary
-  </label>
-  <button onclick={onclear}>Clear</button>
-
-  <span class="status" class:ok={connected}>{status}</span>
 </header>
 
 <style>
   .settings {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
+    flex-direction: column;
+    gap: 8px;
     padding: 8px 12px;
     background: var(--panel);
     border-bottom: 1px solid var(--border);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+  }
+
+  .toggle::before { content: '▸'; }
+  .toggle[aria-expanded='true']::before { content: '▾'; }
+  .toggle:hover:not(:disabled) { color: var(--text); }
+
+  .hint {
+    font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
   }
 
   label {
