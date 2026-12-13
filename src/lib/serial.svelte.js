@@ -112,6 +112,7 @@ export class SerialConnection {
     this.#keepReading = false;
     try { await this.#reader?.cancel(); } catch {}
     try { await this.#readLoopPromise; } catch {}
+    await this.#writeChain;
     try { await this.port.close(); } catch {}
     this.port = null;
     this.#readLoopPromise = null;
@@ -119,18 +120,35 @@ export class SerialConnection {
     this.busy = false;
   }
 
+  /** @type {Promise<unknown>} */
+  #writeChain = Promise.resolve();
+
+  /**
+   * Writes raw bytes. Writes are queued, because the port's writer can only be held by one
+   * caller at a time (typed commands and NTRIP corrections may arrive together).
+   * @param {Uint8Array} bytes
+   * @returns {Promise<boolean>} true when the bytes were written successfully
+   */
+  write(bytes) {
+    const result = this.#writeChain.then(async () => {
+      if (!this.port?.writable) return false;
+      const writer = this.port.writable.getWriter();
+      try {
+        await writer.write(bytes);
+        return true;
+      } catch (err) {
+        this.status = `Write error: ${err.message}`;
+        return false;
+      } finally {
+        writer.releaseLock();
+      }
+    });
+    this.#writeChain = result;
+    return result;
+  }
+
   /** Returns true when the text was written successfully. */
-  async send(text) {
-    if (!this.port?.writable) return false;
-    const writer = this.port.writable.getWriter();
-    try {
-      await writer.write(encoder.encode(text));
-      return true;
-    } catch (err) {
-      this.status = `Write error: ${err.message}`;
-      return false;
-    } finally {
-      writer.releaseLock();
-    }
+  send(text) {
+    return this.write(encoder.encode(text));
   }
 }

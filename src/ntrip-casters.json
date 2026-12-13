@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Centipede-RTK",
+    "host": "crtk.net",
+    "port": 2101,
+    "access": "Free, no sign-up. Open collaborative network, densest in France."
+  },
+  {
+    "name": "RTK2Go",
+    "host": "rtk2go.com",
+    "port": 2101,
+    "emailLogin": true,
+    "access": "Free, no sign-up. Community base stations; quality varies per base. Requires your e-mail address as user name."
+  },
+  {
+    "name": "IGS NTRIP Data Center",
+    "host": "www.igs-ip.net",
+    "port": 2101,
+    "access": "Free after registration. Global IGS reference stations and real-time products."
+  },
+  {
+    "name": "EUREF-IP",
+    "host": "www.euref-ip.net",
+    "port": 2101,
+    "access": "Free after registration. EUREF Permanent Network reference stations across Europe."
+  },
+  {
+    "name": "Kadaster NL",
+    "host": "ntrip.kadaster.nl",
+    "port": 2101,
+    "access": "Dutch national reference stations operated by Kadaster."
+  }
+]

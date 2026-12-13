@@ -4,9 +4,11 @@
   import SendBar from './lib/SendBar.svelte';
   import GnssInfo from './lib/GnssInfo.svelte';
   import RtcmInfo from './lib/RtcmInfo.svelte';
+  import NtripInfo from './lib/NtripInfo.svelte';
   import { SerialConnection } from './lib/serial.svelte.js';
   import { GnssDecoder } from './lib/gnss.svelte.js';
   import { RtcmDecoder } from './lib/rtcm.svelte.js';
+  import { NtripClient } from './lib/ntrip.svelte.js';
 
   const serial = new SerialConnection();
   const gnss = new GnssDecoder();
@@ -14,6 +16,13 @@
   serial.ondata = (bytes, text) => {
     gnss.feed(text);
     rtcm.feed(bytes);
+  };
+
+  // NTRIP corrections are written to the receiver when enabled in the NTRIP panel.
+  const ntrip = new NtripClient();
+  let forwardNtrip = $state(false);
+  ntrip.ondata = (bytes) => {
+    if (forwardNtrip && serial.connected) serial.write(bytes);
   };
 
   let baudRate = $state(115200);
@@ -24,6 +33,10 @@
   let eol = $state('\r\n');
   let autoscroll = $state(true);
   let cutBinary = $state(true);
+
+  let position = $derived(
+    gnss.state.lat != null && gnss.state.lon != null ? { lat: gnss.state.lat, lon: gnss.state.lon } : null
+  );
 
   function connect() {
     gnss.reset();
@@ -57,7 +70,10 @@
   </section>
   <div class="side">
     <GnssInfo state={gnss.state} />
-    <RtcmInfo state={rtcm.state} />
+    <div class="stack">
+      <NtripInfo {ntrip} {position} serialConnected={serial.connected} bind:forward={forwardNtrip} />
+      <RtcmInfo state={rtcm.state} />
+    </div>
   </div>
 </main>
 
@@ -91,7 +107,25 @@
   }
 
   .side > :global(.gnss) { width: 340px; }
-  .side > :global(.rtcm) { width: 440px; }
+  .side > .stack { width: 440px; }
+
+  /* NTRIP on top of RTCM; NTRIP takes at most half the height, RTCM the rest. */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .stack > :global(.ntrip) {
+    flex: 0 1 auto;
+    max-height: 50%;
+  }
+
+  .stack > :global(.rtcm) {
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--border);
+  }
 
   @media (max-width: 1200px) {
     .main { flex-direction: column; }
@@ -102,7 +136,7 @@
     }
 
     .side > :global(.gnss),
-    .side > :global(.rtcm) {
+    .side > .stack {
       flex: 1;
       width: auto;
       min-width: 0;
@@ -112,15 +146,15 @@
   }
 
   @media (max-width: 700px) {
-    .side { flex-direction: column; height: 50vh; }
+    .side { flex-direction: column; height: 60vh; }
 
     .side > :global(.gnss),
-    .side > :global(.rtcm) {
+    .side > .stack {
       flex: 1;
       min-height: 0;
       border-left: none;
     }
 
-    .side > :global(.rtcm) { border-top: 1px solid var(--border); }
+    .side > .stack { border-top: 1px solid var(--border); }
   }
 </style>

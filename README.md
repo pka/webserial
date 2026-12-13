@@ -17,6 +17,19 @@ npm run dev
 
 Open the page, choose settings, click **Connect** and pick the USB serial device.
 
+## NTRIP corrections
+
+The NTRIP panel loads a caster's mountpoints and streams corrections to the
+connected receiver, using `gnss-js/ntrip`. Presets for common casters are in
+`src/ntrip-casters.json`.
+
+Browsers can't fetch from NTRIP casters directly (plain HTTP, no CORS, custom
+headers), so requests go through an NTRIP proxy. `npm run dev` and
+`npm run preview` include one at `/ntrip-proxy` (`vite-ntrip-proxy.js`). The
+hosted version has no proxy: there, enter the URL of a proxy that
+speaks the `gnss-js` protocol (caster in `X-Ntrip-Host` / `X-Ntrip-Port`
+headers), or set `VITE_NTRIP_PROXY` at build time.
+
 ## License
 
 Copyright (C) 2026 the WebTerminal contributors.
