@@ -91,9 +91,9 @@ export class SerialConnection {
       this.#keepReading = true;
       const info = p.getInfo();
       const id = info.usbVendorId != null
-        ? ` (VID ${info.usbVendorId.toString(16).padStart(4, '0')}:PID ${info.usbProductId.toString(16).padStart(4, '0')})`
+        ? ` VID ${info.usbVendorId.toString(16).padStart(4, '0')}:PID ${info.usbProductId.toString(16).padStart(4, '0')}`
         : '';
-      this.status = `Connected @ ${baudRate} ${dataBits}${parity[0].toUpperCase()}${stopBits}${id}`;
+      this.status = `Connected${id}`;
       this.#readLoopPromise = this.#readLoop(p);
       // Device unplugged or fatal error: clean up.
       this.#readLoopPromise.then(() => {
