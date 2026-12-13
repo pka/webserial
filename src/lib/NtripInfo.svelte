@@ -19,16 +19,42 @@
   const CARRIER = ['No carrier phase', 'L1', 'L1+L2'];
   const AUTH = { N: 'none', B: 'Basic', D: 'Digest' };
 
-  let presetIndex = $state(0);
-  let host = $state(casters[0].host);
-  let port = $state(casters[0].port);
-  let proxyUrl = $state(localStorage.getItem('ntrip-proxy') || DEFAULT_PROXY);
-  let username = $state('');
-  let password = $state('');
+  const STORAGE_KEY = 'ntrip-settings';
+
+  /**
+   * @typedef {{
+   *   presetIndex: number, host: string, port: number, proxyUrl: string, forward: boolean,
+   *   mountpoint: string, rememberLogin: boolean,
+   *   logins: Record<string, { username: string, password: string }>,
+   * }} Settings
+   */
+
+  /** @returns {Partial<Settings>} */
+  function loadSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  const saved = loadSettings();
+  /** Logins per caster host; kept for the session, stored only with "Remember login". @type {Settings['logins']} */
+  const logins = saved.logins ?? {};
+  let rememberLogin = $state(saved.rememberLogin ?? true);
+
+  let presetIndex = $state(saved.presetIndex != null && casters[saved.presetIndex] ? saved.presetIndex : 0);
+  const initialHost = saved.host || casters[0].host;
+  let host = $state(initialHost);
+  let port = $state(saved.port || casters[0].port);
+  let proxyUrl = $state(saved.proxyUrl || DEFAULT_PROXY);
+  let username = $state(logins[initialHost]?.username ?? '');
+  let password = $state(logins[initialHost]?.password ?? '');
   let filter = $state('');
   let selectedName = $state('');
   /** Typed mountpoint name, used when no sourcetable is loaded. */
-  let manualMount = $state('');
+  let manualMount = $state(saved.mountpoint ?? '');
+  if (saved.forward != null) forward = saved.forward;
 
   let preset = $derived(casters[presetIndex]);
   let connectMount = $derived(ntrip.streams.length ? selectedName : manualMount.trim());
@@ -39,32 +65,58 @@
     return user ? { username: user, password: password || 'none' } : {};
   }
 
-  function loadSourcetable() {
+  async function loadSourcetable() {
+    const keep = connectMount;
     selectedName = '';
-    localStorage.setItem('ntrip-proxy', proxyUrl.trim());
-    ntrip.loadSourcetable(proxyUrl.trim(), { host: host.trim(), port: Number(port), ...credentials() });
+    await ntrip.loadSourcetable(proxyUrl.trim(), { host: host.trim(), port: Number(port), ...credentials() });
+    // Re-select the previous mountpoint if this caster has it.
+    if (keep && ntrip.streams.some((s) => s.mountpoint === keep)) selectedName = keep;
+  }
+
+  /** Loads the sourcetable unless the caster needs a login that's missing. */
+  function loadIfPossible() {
+    const needsLogin = preset.emailLogin && host === preset.host && !username.trim();
+    // Show the login field when the caster can't be used without one.
+    if (needsLogin) {
+      settingsOpen = true;
+      ntrip.streams = [];
+    } else {
+      loadSourcetable();
+    }
   }
 
   function selectPreset() {
     host = preset.host;
     port = preset.port;
-    // User names are remembered per caster; passwords are never stored.
-    username = localStorage.getItem(`ntrip-user-${preset.host}`) ?? '';
-    password = '';
-    // Show the login field when the caster can't be used without one.
-    if (preset.emailLogin && !username) settingsOpen = true;
-    if (!preset.emailLogin || username) loadSourcetable();
-    else ntrip.streams = [];
+    username = logins[host]?.username ?? '';
+    password = logins[host]?.password ?? '';
+    loadIfPossible();
   }
 
   let settingsOpen = $state(false);
 
-  // Load the first caster's sourcetable on start.
-  onMount(selectPreset);
+  // Load the sourcetable of the saved (or first) caster on start.
+  onMount(loadIfPossible);
+
+  // Save all settings whenever one of them changes.
+  $effect(() => {
+    const h = host.trim();
+    if (h) logins[h] = { username: username.trim(), password };
+    /** @type {Settings} */
+    const settings = {
+      presetIndex,
+      host: h,
+      port: Number(port),
+      proxyUrl: proxyUrl.trim(),
+      forward,
+      mountpoint: connectMount,
+      rememberLogin,
+      logins: rememberLogin ? logins : {},
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  });
 
   function connect() {
-    localStorage.setItem('ntrip-proxy', proxyUrl.trim());
-    localStorage.setItem(`ntrip-user-${host.trim()}`, username.trim());
     ntrip.connect(proxyUrl.trim(), { host: host.trim(), port: Number(port), mountpoint: connectMount, ...credentials() });
   }
 
@@ -145,6 +197,7 @@
 
   <details class="settings" bind:open={settingsOpen}>
     <summary>Settings{#if !settingsOpen}<span class="hint">{host}:{port}{username ? ` · ${username}` : ''}</span>{/if}</summary>
+    {#if host === preset.host}<p class="note access">{preset.access}</p>{/if}
     <div class="grid">
       <span>Address</span>
       <div class="pair">
@@ -165,10 +218,14 @@
         <input type="password" bind:value={password} placeholder="Password" disabled={ntrip.active} autocomplete="current-password" />
       </div>
 
+      <span></span>
+      <label class="check" title="Store user names and passwords in this browser (unencrypted)">
+        <input type="checkbox" bind:checked={rememberLogin} /> Remember login
+      </label>
+
       <span>Proxy</span>
       <input type="text" bind:value={proxyUrl} disabled={ntrip.active} spellcheck="false" aria-label="NTRIP proxy URL" />
     </div>
-    {#if host === preset.host}<p class="note">{preset.access}</p>{/if}
     <label class="check" title="Write the correction data to the connected serial port">
       <input type="checkbox" bind:checked={forward} /> Send to receiver
     </label>
@@ -265,6 +322,8 @@
 
   .settings[open] > summary { margin-bottom: 6px; }
 
+  .access { margin: 0 0 6px; }
+
   .hint {
     font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
     font-size: 12px;
@@ -323,6 +382,9 @@
     margin-top: 6px;
     color: var(--muted);
   }
+
+  .grid .check { margin-top: 0; }
+  .grid .check input { width: auto; }
 
   button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
