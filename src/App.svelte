@@ -1,10 +1,12 @@
 <script>
+  import { ecefToGeodetic } from 'gnss-js/coordinates';
   import SettingsBar from './lib/SettingsBar.svelte';
   import Terminal from './lib/Terminal.svelte';
   import SendBar from './lib/SendBar.svelte';
   import GnssInfo from './lib/GnssInfo.svelte';
   import RtcmInfo from './lib/RtcmInfo.svelte';
   import NtripInfo from './lib/NtripInfo.svelte';
+
   import { SerialConnection } from './lib/serial.svelte.js';
   import { GnssDecoder } from './lib/gnss.svelte.js';
   import { RtcmDecoder } from './lib/rtcm.svelte.js';
@@ -39,6 +41,15 @@
     rtcm.reset();
   }
 
+  /** Main view: serial terminal or map. @type {'terminal' | 'map'} */
+  let view = $state('terminal');
+  // MapLibre is large: load it the first time the map is shown, then keep it mounted.
+  /** @type {Promise<typeof import('./lib/MapView.svelte')> | null} */
+  let mapModule = $state(null);
+  $effect(() => {
+    if (view === 'map' && !mapModule) mapModule = import('./lib/MapView.svelte');
+  });
+
   const SERIAL_KEY = 'serial-settings';
   /** @type {Record<string, any>} */
   let savedSerial = {};
@@ -61,6 +72,14 @@
     localStorage.setItem(SERIAL_KEY, JSON.stringify(settings));
   });
 
+  /** Reference station position from RTCM 1005/1006, in degrees. */
+  let rtcmPosition = $derived.by(() => {
+    const p = rtcm.state.station.position;
+    if (!p) return null;
+    const [lat, lon] = ecefToGeodetic(p[0], p[1], p[2]);
+    return { lat: (lat * 180) / Math.PI, lon: (lon * 180) / Math.PI };
+  });
+
   let position = $derived(
     gnss.state.lat != null && gnss.state.lon != null ? { lat: gnss.state.lat, lon: gnss.state.lon } : null
   );
@@ -75,6 +94,7 @@
 <main class="main">
   <section class="console">
     <SettingsBar
+      bind:view
       bind:baudRate
       bind:dataBits
       bind:stopBits
@@ -91,8 +111,20 @@
       ondisconnect={() => serial.disconnect()}
       onclear={() => serial.clear()}
     />
-    <Terminal output={serial.output} {autoscroll} {cutBinary} />
-    <SendBar connected={serial.connected} onsend={(/** @type {string} */ text) => serial.send(text + eol)} />
+    <!-- Both views stay mounted, so the map isn't reloaded on every switch. -->
+    <div class="view" hidden={view !== 'terminal'}>
+      <Terminal output={serial.output} {autoscroll} {cutBinary} />
+      <SendBar connected={serial.connected} onsend={(/** @type {string} */ text) => serial.send(text + eol)} />
+    </div>
+    <div class="view" hidden={view !== 'map'}>
+      {#if mapModule}
+        {#await mapModule then { default: MapView }}
+          <MapView gnssPosition={position} {rtcmPosition} />
+        {:catch e}
+          <p class="map-error">Map could not be loaded: {e.message}</p>
+        {/await}
+      {/if}
+    </div>
   </section>
   <div class="side">
     <GnssInfo state={gnss.state} />
@@ -117,7 +149,19 @@
     min-width: 0;
   }
 
-  .console > :global(.terminal) {
+  .view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .view[hidden] { display: none; }
+
+  .map-error { padding: 12px; color: var(--danger); }
+
+  .view > :global(.terminal),
+  .view > :global(.map) {
     flex: 1;
     min-height: 0;
   }

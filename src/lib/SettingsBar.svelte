@@ -8,6 +8,7 @@
   ];
 
   let {
+    view = $bindable('terminal'),
     baudRate = $bindable(),
     dataBits = $bindable(),
     stopBits = $bindable(),
@@ -34,6 +35,11 @@
 
 <header class="settings">
   <div class="row">
+    <div class="switch" role="group" aria-label="View">
+      <button aria-pressed={view === 'terminal'} onclick={() => (view = 'terminal')}>Terminal</button>
+      <button aria-pressed={view === 'map'} onclick={() => (view = 'map')}>Map</button>
+    </div>
+
     {#if connected}
       <button class="danger" onclick={ondisconnect} disabled={busy}>Disconnect</button>
     {:else}
@@ -111,6 +117,14 @@
     align-items: center;
     gap: 8px 14px;
   }
+
+  .switch { display: flex; }
+
+  .switch button { border-radius: 0; }
+  .switch button:first-child { border-radius: 4px 0 0 4px; }
+  .switch button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+  .switch button[aria-pressed='true'] { background: var(--border); color: var(--text); }
+  .switch button[aria-pressed='false'] { color: var(--muted); }
 
   .toggle {
     display: flex;
