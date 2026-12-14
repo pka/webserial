@@ -10,14 +10,31 @@
   const STYLE_URL = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
   /** Zoom used when flying to the first position. */
   const POSITION_ZOOM = 15;
+  /** Earth's equatorial circumference in metres; MapLibre's world is 512 px wide at zoom 0. */
+  const EARTH_CIRCUMFERENCE = 40075016.686;
+
+  /**
+   * Accuracy circle radius in pixels at zoom 0, for a radius in metres at a latitude.
+   * The layer doubles it per zoom level, so the circle keeps its size on the ground.
+   * @param {number} metres @param {number} lat
+   */
+  function radiusAtZoom0(metres, lat) {
+    return (metres * 512) / (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180));
+  }
 
   /** @typedef {{ lat: number, lon: number } | null} Position */
-  /** @type {{ gnssPosition?: Position, rtcmPosition?: Position }} */
-  let { gnssPosition = null, rtcmPosition = null } = $props();
+  /** @type {{ gnssPosition?: Position, rtcmPosition?: Position, gnssError?: number | null }} */
+  let { gnssPosition = null, rtcmPosition = null, gnssError = null } = $props();
 
   /** @type {'gnss' | 'rtcm'} */
   let source = $state('gnss');
   let position = $derived(source === 'gnss' ? gnssPosition : rtcmPosition);
+  /** Horizontal 1-sigma error in metres (GNSS only), rounded to 1 cm to skip insignificant updates. */
+  let error = $derived(
+    source === 'gnss' && typeof gnssError === 'number' && Number.isFinite(gnssError) && gnssError > 0
+      ? Math.round(gnssError * 100) / 100
+      : 0
+  );
 
   /** @type {HTMLDivElement} */
   let container;
@@ -49,6 +66,25 @@
 
     m.on('load', () => {
       m.addSource('position', { type: 'geojson', data: EMPTY });
+      // Estimated horizontal error (1 sigma), true to scale on the ground.
+      m.addLayer({
+        id: 'position-accuracy',
+        type: 'circle',
+        source: 'position',
+        paint: {
+          'circle-radius': [
+            'interpolate', ['exponential', 2], ['zoom'],
+            0, ['coalesce', ['get', 'r0'], 0],
+            24, ['*', ['coalesce', ['get', 'r0'], 0], 2 ** 24],
+          ],
+          'circle-color': '#B42222',
+          'circle-opacity': 0.15,
+          'circle-stroke-width': 1,
+          'circle-stroke-color': '#B42222',
+          'circle-stroke-opacity': 0.6,
+          'circle-pitch-alignment': 'map',
+        },
+      });
       m.addLayer({
         id: 'position',
         type: 'circle',
@@ -81,6 +117,7 @@
   let shown = '';
   /** Source of the last position shown; switching source flies to the new one like a first fix. */
   let shownSource = '';
+  let shownError = 0;
   /**
    * Zoom of a first-fix fly that hasn't finished yet. Updates arriving meanwhile (GNSS sends one
    * per second) keep aiming for it, instead of freezing the zoom halfway through the animation.
@@ -102,12 +139,20 @@
     }
 
     const key = `${lat.toFixed(8)},${lon.toFixed(8)}`;
-    if (key === shown && source === shownSource) return;
+    const moved = key !== shown || source !== shownSource;
+    if (!moved && error === shownError) return;
     const first = !shown || source !== shownSource;
     shown = key;
     shownSource = source;
+    shownError = error;
 
-    layerSource.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } });
+    layerSource.setData({
+      type: 'Feature',
+      properties: { r0: error ? radiusAtZoom0(error, lat) : 0 },
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+    });
+    // A changed error estimate only resizes the circle; the map moves only for a new position.
+    if (!moved) return;
     if (first) targetZoom = Math.max(map.getZoom(), POSITION_ZOOM);
     map.flyTo({ center: [lon, lat], zoom: targetZoom ?? map.getZoom(), speed: 1.2 });
   });

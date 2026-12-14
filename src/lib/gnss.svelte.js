@@ -1,15 +1,31 @@
 import { GPS } from 'gps';
 
 /**
+ * @typedef {import('gps').GPSState & { gst?: import('gps').GST }} GnssState
+ * `gst`: latest valid GST sentence (position error estimates), which `gps` decodes
+ * but doesn't merge into its state.
+ */
+
+/**
  * Feeds a serial text stream into the `gps` NMEA decoder and exposes
  * a reactive snapshot of `gps.state`.
  */
 export class GnssDecoder {
-  /** @type {import('gps').GPSState} */
+  /** @type {GnssState} */
   state = $state.raw({ processed: 0, errors: 0 });
 
-  #gps = new GPS();
+  #gps = this.#createGps();
+  /** @type {import('gps').GST | undefined} */
+  #gst;
   #frame = 0;
+
+  #createGps() {
+    const gps = new GPS();
+    gps.on('GST', (/** @type {import('gps').GST} */ record) => {
+      if (record.valid) this.#gst = record;
+    });
+    return gps;
+  }
 
   /** @param {string} chunk Raw text from the serial port, split anywhere. */
   feed(chunk) {
@@ -22,7 +38,8 @@ export class GnssDecoder {
   }
 
   reset() {
-    this.#gps = new GPS();
+    this.#gps = this.#createGps();
+    this.#gst = undefined;
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.state = { processed: 0, errors: 0 };
@@ -33,7 +50,7 @@ export class GnssDecoder {
     if (this.#frame) return;
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
-      this.state = { ...this.#gps.state };
+      this.state = { ...this.#gps.state, gst: this.#gst };
     });
   }
 }

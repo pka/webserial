@@ -80,6 +80,13 @@
     return { lat: (lat * 180) / Math.PI, lon: (lon * 180) / Math.PI };
   });
 
+  /** Horizontal 1-sigma position error in metres from NMEA GST: sqrt(σlat² + σlon²). */
+  let horizontalError = $derived.by(() => {
+    const lat = gnss.state.gst?.latitudeError;
+    const lon = gnss.state.gst?.longitudeError;
+    return typeof lat === 'number' && typeof lon === 'number' ? Math.hypot(lat, lon) : null;
+  });
+
   let position = $derived(
     gnss.state.lat != null && gnss.state.lon != null ? { lat: gnss.state.lat, lon: gnss.state.lon } : null
   );
@@ -119,7 +126,7 @@
     <div class="view" hidden={view !== 'map'}>
       {#if mapModule}
         {#await mapModule then { default: MapView }}
-          <MapView gnssPosition={position} {rtcmPosition} />
+          <MapView gnssPosition={position} {rtcmPosition} gnssError={horizontalError} />
         {:catch e}
           <p class="map-error">Map could not be loaded: {e.message}</p>
         {/await}

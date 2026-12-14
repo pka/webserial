@@ -9,6 +9,9 @@ export const GLOSSARY = {
   VDOP: 'Vertical Dilution of Precision: accuracy in altitude.',
   PRN: 'Pseudo-Random Noise code: the number identifying a satellite within its constellation',
   SNR: 'Signal-to-Noise Ratio in dB-Hz: signal strength.',
+  'σ Lat': 'Standard deviation of the latitude error in metres, estimated by the receiver (NMEA GST).',
+  'σ Lon': 'Standard deviation of the longitude error in metres, estimated by the receiver (NMEA GST).',
+  'σ Height': 'Standard deviation of the height error in metres, estimated by the receiver (NMEA GST).',
 
   ITRF: 'International Terrestrial Reference Frame: realization year of the station coordinates (0 = not specified)',
   'ECEF X/Y/Z': 'Earth-Centered, Earth-Fixed: Cartesian coordinates in metres, with the origin at the centre of the Earth',

@@ -1,7 +1,7 @@
 <script>
   import Help from './Help.svelte';
 
-  /** @type {{ state: import('gps').GPSState }} */
+  /** @type {{ state: import('./gnss.svelte.js').GnssState }} */
   let { state } = $props();
 
 
@@ -29,6 +29,9 @@
     ['HDOP', num(state.hdop)],
     ['PDOP', num(state.pdop)],
     ['VDOP', num(state.vdop)],
+    ['σ Lat', num(state.gst?.latitudeError, 3, ' m')],
+    ['σ Lon', num(state.gst?.longitudeError, 3, ' m')],
+    ['σ Height', num(state.gst?.heightError, 3, ' m')],
     ['Speed', num(state.speed, 2, ' km/h')],
     ['Track', num(state.track, 1, '°')],
     ['Heading', num(state.heading, 1, '°')],
