@@ -1,4 +1,6 @@
 <script>
+  import { ECHO_MARK } from './serial.svelte.js';
+
   /** @type {{ output: string, autoscroll: boolean, cutBinary: boolean }} */
   let { output, autoscroll, cutBinary } = $props();
 
@@ -11,7 +13,11 @@
     output
       .replace(/\r\n?/g, '\n')
       .split('\n')
-      .map((text) => ({ text, binary: cutBinary && BINARY.test(text) }))
+      .map((text) =>
+        text.startsWith(ECHO_MARK)
+          ? { text: text.slice(1), sent: true, binary: false }
+          : { text, sent: false, binary: cutBinary && BINARY.test(text) }
+      )
   );
 
   $effect(() => {
@@ -22,7 +28,7 @@
 
 <div class="terminal" role="log" bind:this={termEl}>
   {#each lines as line}
-    <div class="line" class:binary={line.binary}>{line.text || ' '}</div>
+    <div class="line" class:binary={line.binary} class:sent={line.sent}>{line.text || ' '}</div>
   {/each}
 </div>
 
@@ -42,6 +48,9 @@
     white-space: pre-wrap;
     word-break: break-all;
   }
+
+  /* Commands sent by the user. */
+  .line.sent { color: var(--term-sent); }
 
   /* Binary data has few line breaks: cut it at the right edge instead of wrapping. */
   .line.binary {

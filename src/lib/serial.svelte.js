@@ -1,6 +1,9 @@
 const MAX_CHARS = 200_000;
 const encoder = new TextEncoder();
 
+/** Starts a line in `output` that echoes a sent command (a private-use character, never received). */
+export const ECHO_MARK = '\uE000';
+
 /**
  * Reactive wrapper around a Web Serial port.
  * `connected`, `busy`, `status` and `output` can be read directly from components.
@@ -147,8 +150,16 @@ export class SerialConnection {
     return result;
   }
 
-  /** Returns true when the text was written successfully. */
+  /** Shows a sent command as its own line in the terminal output. @param {string} text */
+  #echo(text) {
+    const last = (this.output + this.#pending).slice(-1);
+    const newline = last && last !== '\n' && last !== '\r' ? '\n' : '';
+    this.#append(`${newline}${ECHO_MARK}${text.replace(/[\r\n]+$/, '')}\n`);
+  }
+
+  /** Writes a text command and echoes it in the terminal. Returns true when it was written. */
   send(text) {
+    if (this.port?.writable) this.#echo(text);
     return this.write(encoder.encode(text));
   }
 }

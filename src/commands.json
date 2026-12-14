@@ -1,0 +1,46 @@
+[
+  {
+    "name": "Info (version, config)",
+    "text": "VERSIONA\nCONFIG\n"
+  },
+  {
+    "name": "NMEA output",
+    "text": "#UNLOG\nGPGGA 1.0\nGPRMC 1.0\nGPVTG 1.0\nGPGSV 1.0\nGPGSA 1.0\nGPGST 1.0\n"
+  },
+  {
+    "name": "RTCM base output",
+    "text": "rtcm1006 com1 10 # base station (antenna height included)\nrtcm1033 com1 10 # Receiver and antenna description\nrtcm1074 com1 1 # GPS correction data\n#rtcm1124 com1 1 # BDS correction data\n#tcm1084 com1 1 # GLONASS correction data\nrtcm1094 com1 1 # Galileo correction data\nRTCMSTATUSB ONCHANGED\nRTKSTATUSB 1\nSATSINFOB 1\n"
+  },
+  {
+    "name": "Factory reset",
+    "text": "FRESET\n"
+  },
+  {
+    "name": "Survey 1",
+    "text": "#FRESET\nCONFIG SIGNALGROUP 2        # E6 on\nCONFIG ANTIJAM FORCE        # Anti-jamming\n\nMODE ROVER SURVEY           # For survey\nCONFIG PVTALG MULTI         # Dual-frequency solution\n#CONFIG PPP ENABLE E6-HAS    # HAS\nCONFIG PPP DATUM WGS84      # PPP DATUN\nCONFIG PPP CONVERGE 20 40   # PPP CONVERGE\nCONFIG RTKASITPPP ENABLE    # RTK positioning results to assist in PPP convergence and positioning.\n"
+  },
+  {
+    "name": "Survey 2",
+    "text": "CONFIG MMP ENABLE           # Multi-path Mitigation\n\nCONFIG RTK TIMEOUT 300      # 300 seconds=5 minutes\nCONFIG RTK RELIABILITY 4 4  # Relatively high reliability\nCONFIG RTK CN0THD 1         # High threshold for CN0\nCONFIG RTK MMPL 1           # High threshold for multi-path mitigation\n\nMASK RTCMCN0 33             # We're cutting off weak satellites\nMASK RTCMCN0 36 GLO         # We're cutting off weak satellites\nMASK 15                     # We're cutting off satellites close to the horizon\n\nGPGGA 1.0\nGPRMC 1.0\nGPVTG 1.0\nGPGSV 1.0\nGPGSA 1.0\nGPGST 1.0\n\nSAVECONFIG\n\n# Show configuration\n#MASK\n#CONFIG\nUNILOGLIST\n"
+  },
+  {
+    "name": "Survey Centipede",
+    "text": "#FRESET\nVERSIONA\nCONFIG ANTENNA POWERON\nMODE ROVER SURVEY\nCONFIG NMEAVERSION V411\nCONFIG AGNSS ENABLE\nCONFIG SBAS DISABLE\nCONFIG DGPS TIMEOUT 0\nCONFIG RTK RELIABILITY 4 3\nCONFIG RTK TIMEOUT 60\nCONFIG RTK CN0THD 1\nCONFIG RTK MMPL 1\nCONFIG MMP ENABLE\nCONFIG PSRPOSBIAS ENABLE\nCONFIG PVTALG MULTI\nCONFIG RTCMDECAUTO ENABLE\nMASK 15\nMASK QZSS\nMASK GLO\nMASK BDS\nUNMASK GPS\nUNMASK GAL\n#CONFIG COM2 921600 8 n 1\n#GPGGA COM2 0.2\n#GPGSA COM2 0.2\n#GPRMC COM2 0.2\n#GPGSV COM2 1\n#GPGST COM2 0.2\nSAVECONFIG\nCONFIG SIGNALGROUP 8\n"
+  },
+  {
+    "name": "RTK + HAS survey",
+    "text": "FRESET\nCONFIG SIGNALGROUP 2        # E6 on\nCONFIG ANTIJAM FORCE        # Anti-jamming\n\nMODE ROVER SURVEY           # For survey\nCONFIG PVTALG MULTI         # Dual-frequency solution\nCONFIG PPP ENABLE E6-HAS    # HAS\nCONFIG PPP DATUM WGS84      # PPP DATUN\nCONFIG PPP CONVERGE 20 40   # PPP CONVERGE\nCONFIG RTKASITPPP ENABLE    # RTK positioning results to assist in PPP convergence and positioning.\nCONFIG MMP ENABLE           # Multi-path Mitigation\n\nCONFIG RTK TIMEOUT 300      # 300 seconds=5 minutes\nCONFIG RTK RELIABILITY 4 4  # Relatively high reliability\nCONFIG RTK CN0THD 1         # High threshold for CN0\nCONFIG RTK MMPL 1           # High threshold for multi-path mitigation\n\nMASK RTCMCN0 33             # We're cutting off weak satellites\nMASK RTCMCN0 36 GLO         # We're cutting off weak satellites\nMASK 15                     # We're cutting off satellites close to the horizon\n\nGPGGA 1.0\nGPRMC 1.0\nGPVTG 1.0\nGPGSV 1.0\nGPGSA 1.0\nGPGST 1.0\n\nSAVECONFIG\n\n# Show configuration\n#MASK\n#CONFIG\nUNILOGLIST\n"
+  },
+  {
+    "name": "RTK + HAS automotive",
+    "text": "FRESET\nCONFIG SIGNALGROUP 2        # E6 on\nCONFIG ANTIJAM FORCE        # Anti-jamming\n\nMODE ROVER AUTOMOTIVE       # For automotive\nCONFIG PVTALG MULTI         # Dual-frequency solution\nCONFIG PPP ENABLE E6-HAS    # HAS\nCONFIG PPP DATUM WGS84      # PPP DATUN\nCONFIG PPP CONVERGE 20 40   # PPP CONVERGE\nCONFIG RTKASITPPP ENABLE    # RTK positioning results to assist in PPP convergence and positioning.\nCONFIG MMP ENABLE           # Multi-path Mitigation\n\nCONFIG RTK TIMEOUT 300      # 300 seconds=5 minutes\nCONFIG RTK RELIABILITY 4 4  # Relatively high reliability\nCONFIG RTK CN0THD 1         # High threshold for CN0\nCONFIG RTK MMPL 1           # High threshold for multi-path mitigation\n\nMASK RTCMCN0 33             # We're cutting off weak satellites\nMASK RTCMCN0 36 GLO         # We're cutting off weak satellites\nMASK 15                     # We're cutting off satellites close to the horizon\n\nGPGGA 1.0\nGPRMC 1.0\nGPVTG 1.0\nGPGSV 1.0\nGPGSA 1.0\nGPGST 1.0\n\nSAVECONFIG\n\n# Show configuration\n#MASK\n#CONFIG\nUNILOGLIST\n"
+  },
+  {
+    "name": "RTK + HAS UAV",
+    "text": "FRESET\nCONFIG SIGNALGROUP 2        # E6 on\nCONFIG ANTIJAM FORCE        # Anti-jamming\n\nMODE ROVER UAV HIGHDYN      # For automotive\nCONFIG PVTALG MULTI         # Dual-frequency solution\nCONFIG PPP ENABLE E6-HAS    # HAS\nCONFIG PPP DATUM WGS84      # PPP DATUN\nCONFIG PPP CONVERGE 20 40   # PPP CONVERGE\nCONFIG RTKASITPPP ENABLE    # RTK positioning results to assist in PPP convergence and positioning.\nCONFIG MMP ENABLE           # Multi-path Mitigation\n\nCONFIG RTK TIMEOUT 300      # 300 seconds=5 minutes\nCONFIG RTK RELIABILITY 4 4  # Relatively high reliability\nCONFIG RTK CN0THD 1         # High threshold for CN0\nCONFIG RTK MMPL 1           # High threshold for multi-path mitigation\n\nMASK RTCMCN0 33             # We're cutting off weak satellites\nMASK RTCMCN0 36 GLO         # We're cutting off weak satellites\nMASK 15                     # We're cutting off satellites close to the horizon\n\nGPGGA 1.0\nGPRMC 1.0\nGPVTG 1.0\nGPGSV 1.0\nGPGSA 1.0\nGPGST 1.0\n\nSAVECONFIG\n\n# Show configuration\n#MASK\n#CONFIG\nUNILOGLIST\n"
+  },
+  {
+    "name": "Rover 921600 baud 5 Hz (COM2)",
+    "text": "# title: Configuration du GNSS de NavX (GNSS UM980)\n# content: Configuration RTK TOWN : optimisée pour une stabilité maximale du signal en milieu urbain ou contraint.\n# content: Cette configuration privilégie la stabilité en ville, en lisière de forêt ou dans les milieux encaissés.\n#FRESET\nVERSIONA\nCONFIG ANTENNA POWERON\nMODE ROVER SURVEY\nCONFIG NMEAVERSION V411\nCONFIG AGNSS ENABLE\nCONFIG SBAS DISABLE\nCONFIG DGPS TIMEOUT 0\nCONFIG RTK RELIABILITY 4 3\nCONFIG RTK TIMEOUT 60\nCONFIG RTK CN0THD 1\nCONFIG RTK MMPL 1\nCONFIG MMP ENABLE\nCONFIG PSRPOSBIAS ENABLE\nCONFIG PVTALG MULTI\nCONFIG RTCMDECAUTO ENABLE\nMASK 15\nMASK QZSS\nUNMASK GLO\nUNMASK BDS\nUNMASK GPS\nUNMASK GAL\nCONFIG COM2 921600 8 n 1\nGPGGA COM2 0.2\nGPGSA COM2 0.2\nGPRMC COM2 0.2\nGPGSV COM2 1\nGPGST COM2 0.2\nSAVECONFIG\nCONFIG SIGNALGROUP 2\n"
+  }
+]
