@@ -74,11 +74,13 @@
     if (keep && ntrip.streams.some((s) => s.mountpoint === keep)) selectedName = keep;
   }
 
-  /** Loads the sourcetable unless the caster needs a login that's missing. */
+  let hasProxy = $derived(proxyUrl.trim() !== '');
+
+  /** Loads the sourcetable unless the proxy or a required login is missing. */
   function loadIfPossible() {
     const needsLogin = preset.emailLogin && host === preset.host && !username.trim();
-    // Show the login field when the caster can't be used without one.
-    if (needsLogin) {
+    // Show the settings when the caster can't be used without them.
+    if (!proxyUrl.trim() || needsLogin) {
       settingsOpen = true;
       ntrip.streams = [];
     } else {
@@ -236,7 +238,7 @@
     {#if ntrip.active}
       <button class="danger" onclick={() => ntrip.disconnect()}>Disconnect</button>
     {:else}
-      <button class="primary" onclick={connect} disabled={!connectMount}>
+      <button class="primary" onclick={connect} disabled={!connectMount || !hasProxy}>
         Connect{connectMount ? ` ${connectMount}` : ''}
       </button>
     {/if}
@@ -253,11 +255,14 @@
   {/if}
 
   <div class="actions">
-    <button onclick={loadSourcetable} disabled={ntrip.loadingTable || ntrip.active}>
+    <button onclick={loadSourcetable} disabled={ntrip.loadingTable || ntrip.active || !hasProxy}>
       {ntrip.loadingTable ? 'Loading…' : 'Load mountpoints'}
     </button>
     {#if ntrip.streams.length}<span class="note">{ntrip.streams.length} mountpoints</span>{/if}
   </div>
+  {#if !hasProxy}
+    <p class="note error">No NTRIP proxy configured: enter a proxy URL in Settings. Browsers can't connect to NTRIP casters directly.</p>
+  {/if}
   {#if ntrip.tableError}<p class="note error">{ntrip.tableError}</p>{/if}
 
   {#if ntrip.streams.length}

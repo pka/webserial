@@ -1,8 +1,12 @@
 import { connectToMountpoint, fetchSourcetable } from 'gnss-js/ntrip';
 
-/** Proxy used by default: the Vite dev/preview server middleware (vite-ntrip-proxy.js). */
+/**
+ * Proxy used by default: VITE_NTRIP_PROXY if set at build time, otherwise the dev server
+ * middleware (vite-ntrip-proxy.js). Static builds have no proxy, so it's empty there.
+ */
 export const DEFAULT_PROXY =
-  import.meta.env.VITE_NTRIP_PROXY || new URL('/ntrip-proxy', location.origin).href;
+  import.meta.env.VITE_NTRIP_PROXY ||
+  (import.meta.env.DEV ? new URL('/ntrip-proxy', location.origin).href : '');
 
 /**
  * NTRIP client on top of gnss-js/ntrip. Requests go through an NTRIP proxy, because
