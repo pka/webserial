@@ -79,9 +79,7 @@
   /** Loads the sourcetable unless the proxy or a required login is missing. */
   function loadIfPossible() {
     const needsLogin = preset.emailLogin && host === preset.host && !username.trim();
-    // Show the settings when the caster can't be used without them.
     if (!proxyUrl.trim() || needsLogin) {
-      settingsOpen = true;
       ntrip.streams = [];
     } else {
       loadSourcetable();
@@ -228,6 +226,11 @@
 
       <span>Proxy</span>
       <input type="text" bind:value={proxyUrl} disabled={ntrip.active} spellcheck="false" aria-label="NTRIP proxy URL" />
+
+      {#if !hasProxy}
+        <span></span>
+        <p class="note error proxy">No NTRIP proxy configured. Browsers can't connect to NTRIP casters directly.</p>
+      {/if}
     </div>
     <label class="check" title="Write the correction data to the connected serial port">
       <input type="checkbox" bind:checked={forward} /> Send to receiver
@@ -260,9 +263,7 @@
     </button>
     {#if ntrip.streams.length}<span class="note">{ntrip.streams.length} mountpoints</span>{/if}
   </div>
-  {#if !hasProxy}
-    <p class="note error">No NTRIP proxy configured: enter a proxy URL in Settings. Browsers can't connect to NTRIP casters directly.</p>
-  {/if}
+
   {#if ntrip.tableError}<p class="note error">{ntrip.tableError}</p>{/if}
 
   {#if ntrip.streams.length}
@@ -329,6 +330,8 @@
   .settings[open] > summary { margin-bottom: 6px; }
 
   .access { margin: 0 0 6px; }
+
+  .grid .proxy { margin: 0; }
 
   .hint {
     font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;

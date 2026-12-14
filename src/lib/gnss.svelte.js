@@ -1,9 +1,17 @@
 import { GPS } from 'gps';
 
 /**
- * @typedef {import('gps').GPSState & { gst?: import('gps').GST }} GnssState
- * `gst`: latest valid GST sentence (position error estimates), which `gps` decodes
- * but doesn't merge into its state.
+ * Fields that `gps` decodes but doesn't merge into its state:
+ * - `gst`: latest valid GST sentence (position error estimates)
+ * - `correctionAge`, `baseStationId`: differential correction age (s) and base station from GGA
+ * - `mode`: FAA mode indicator from RMC or VTG (autonomous, differential, rtk, rtk-float, …)
+ * @typedef {{
+ *   gst?: import('gps').GST,
+ *   correctionAge?: number | null,
+ *   baseStationId?: number | null,
+ *   mode?: import('gps').FAAMode | null,
+ * }} GnssExtra
+ * @typedef {import('gps').GPSState & GnssExtra} GnssState
  */
 
 /**
@@ -15,15 +23,27 @@ export class GnssDecoder {
   state = $state.raw({ processed: 0, errors: 0 });
 
   #gps = this.#createGps();
-  /** @type {import('gps').GST | undefined} */
-  #gst;
+  /** @type {GnssExtra} */
+  #extra = {};
   #frame = 0;
 
   #createGps() {
     const gps = new GPS();
     gps.on('GST', (/** @type {import('gps').GST} */ record) => {
-      if (record.valid) this.#gst = record;
+      if (record.valid) this.#extra.gst = record;
     });
+    gps.on('GGA', (/** @type {import('gps').GGA} */ record) => {
+      if (!record.valid) return;
+      // Both are empty without a differential (DGPS/RTK) solution.
+      this.#extra.correctionAge = record.age;
+      this.#extra.baseStationId = record.stationID;
+    });
+    /** @param {import('gps').RMC | import('gps').VTG} record */
+    const updateMode = (record) => {
+      if (record.valid && record.faa) this.#extra.mode = record.faa;
+    };
+    gps.on('RMC', updateMode);
+    gps.on('VTG', updateMode);
     return gps;
   }
 
@@ -39,7 +59,7 @@ export class GnssDecoder {
 
   reset() {
     this.#gps = this.#createGps();
-    this.#gst = undefined;
+    this.#extra = {};
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.state = { processed: 0, errors: 0 };
@@ -50,7 +70,7 @@ export class GnssDecoder {
     if (this.#frame) return;
     this.#frame = requestAnimationFrame(() => {
       this.#frame = 0;
-      this.state = { ...this.#gps.state, gst: this.#gst };
+      this.state = { ...this.#gps.state, ...this.#extra };
     });
   }
 }

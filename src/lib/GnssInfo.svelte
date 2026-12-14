@@ -22,7 +22,10 @@
     ['Altitude', num(state.alt, 2, ' m')],
     ['Geoid sep.', num(state.geoidal, 2, ' m')],
     ['Quality', text(state.quality)],
+    ['Mode', text(state.mode)],
     ['Fix', text(state.fix)],
+    ['Correction age', num(state.correctionAge, 1, ' s')],
+    ['Base station', text(state.baseStationId)],
     ['Sats used', text(state.satsUsed)],
     ['Sats active', state.satsActive?.length ? state.satsActive.join(', ') : '—'],
     ['Sats visible', text(state.satsVisible?.length)],
@@ -32,6 +35,13 @@
     ['σ Lat', num(state.gst?.latitudeError, 3, ' m')],
     ['σ Lon', num(state.gst?.longitudeError, 3, ' m')],
     ['σ Height', num(state.gst?.heightError, 3, ' m')],
+    [
+      'Error ellipse',
+      state.gst?.ellipseMajor != null && state.gst?.ellipseMinor != null
+        ? `${num(state.gst.ellipseMajor, 3)} × ${num(state.gst.ellipseMinor, 3)} m @ ${num(state.gst.ellipseOrientation, 0, '°')}`
+        : '—',
+    ],
+    ['RMS', num(state.gst?.rms, 3, ' m')],
     ['Speed', num(state.speed, 2, ' km/h')],
     ['Track', num(state.track, 1, '°')],
     ['Heading', num(state.heading, 1, '°')],

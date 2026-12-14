@@ -35,13 +35,13 @@
       const [x, y, z] = s.position;
       const [lat, lon, h] = ecefToGeodetic(x, y, z);
       rows.push(
-        ['ECEF X/Y/Z', `${x.toFixed(4)} / ${y.toFixed(4)} / ${z.toFixed(4)} m`],
+        ['ECEF X/Y/Z', `${x.toFixed(3)} / ${y.toFixed(3)} / ${z.toFixed(3)} m`],
         ['Lat / Lon', `${num((lat * 180) / Math.PI, 8, '°')} / ${num((lon * 180) / Math.PI, 8, '°')}`],
         ['Ellips. height', num(h, 3, ' m')]
       );
     }
     rows.push(
-      ['Antenna height', num(s.antennaHeight, 4, ' m')],
+      ['Antenna height', num(s.antennaHeight, 3, ' m')],
       ['Antenna', [s.antennaType, s.antennaSerial].filter(Boolean).join(' / ') || '—'],
       ['Receiver', [s.receiverType, s.receiverFirmware, s.receiverSerial].filter(Boolean).join(' / ') || '—'],
       ['Description', text(s.description)]

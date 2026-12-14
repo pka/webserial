@@ -183,8 +183,8 @@
     border-left: 1px solid var(--border);
   }
 
-  .side > :global(.gnss) { width: 340px; }
-  .side > .stack { width: 440px; }
+  .side > :global(.gnss) { width: 380px; }
+  .side > .stack { width: 400px; }
 
   /* NTRIP on top of RTCM; NTRIP takes at most half the height, RTCM the rest. */
   .stack {
